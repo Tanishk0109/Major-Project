@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.credential_extractor import extract_credential_fields
 from app.ai_skill_extractor import analyze_skills_with_gemini
 from app.routers.blockchain import (
+    pin_file_to_pinata,
     router as blockchain_router,
     service as blockchain_service,
 )
@@ -395,6 +396,21 @@ async def validate_certificate(
 
         pdf_bytes = b"".join(chunks)
 
+        safe_filename = filename.replace("\\", "/").split("/")[-1]
+
+        try:
+            pinata_result = await run_in_threadpool(
+                pin_file_to_pinata,
+                pdf_bytes,
+                safe_filename,
+            )
+        except RuntimeError as exc:
+            logger.warning("Pinata upload failed during validation: %s", exc)
+            pinata_result = {
+                "storage": "pinata_unavailable",
+                "error": str(exc),
+            }
+
         # Step 1: Inspect PDF and calculate its hash.
         result = await run_in_threadpool(
             inspect_pdf,
@@ -407,14 +423,12 @@ async def validate_certificate(
             result["sha256"],
         )
 
-        # Do not use the uploaded filename as a filesystem path.
-        safe_filename = filename.replace("\\", "/").split("/")[-1]
-
         return {
             "status": "success",
             "filename": safe_filename,
             "validation": result,
             "blockchain": blockchain_result,
+            "ipfs": pinata_result,
         }
 
     except HTTPException:
