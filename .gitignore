@@ -1,0 +1,83 @@
+# Environment variables and secrets
+.env
+.env.*
+.env.local
+.env.*.local
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.keystore
+id_rsa*
+id_ed25519*
+secrets.json
+credentials.json
+
+# Python
+.venv/
+**/.venv/
+venv/
+**/venv/
+ENV/
+**/ENV/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+**/.pytest_cache/
+.coverage
+htmlcov/
+
+# Node & Frontend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+dist-ssr/
+**/dist-ssr/
+*.local
+
+# Hardhat & Solidity artifacts & cache
+artifacts/
+**/artifacts/
+cache/
+**/cache/
+typechain-types/
+**/typechain-types/
+.gas-snapshot
+**/.gas-snapshot
+
+# Database & local storage
+*.sqlite
+*.sqlite3
+*.db
+mongodb_data/
+**/mongodb_data/
+
+# OS and Editor
+.DS_Store
+Thumbs.db
+.vscode/
+**/.vscode/
+.idea/
+**/.idea/
+.agents/
+**/.agents/
+.claude/
+**/.claude/
+
+# Logs
+logs/
+**/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*

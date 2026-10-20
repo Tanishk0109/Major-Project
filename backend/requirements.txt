@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+cryptography
+web3
+google-genai
+motor
+pymongo
+pyjwt
+pwdlib[argon2]
+argon2-cffi
+email-validator
+pytest
+pytest-asyncio
