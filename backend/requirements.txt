@@ -13,3 +13,6 @@ argon2-cffi
 email-validator
 pytest
 pytest-asyncio
+pymupdf
+pytesseract
+pillow
