@@ -1,7 +1,9 @@
 import hashlib
 import logging
+import os
 from typing import Any, Dict, Optional
 
+import requests
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel, Field
 
@@ -16,6 +18,51 @@ logger = logging.getLogger("blockintel.blockchain")
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 CHUNK_SIZE = 1024 * 1024  # 1 MB
+PINATA_API_URL = "https://api.pinata.cloud/pinning/pinFileToIPFS"
+PINATA_GATEWAY = os.getenv("PINATA_GATEWAY_URL", "https://gateway.pinata.cloud")
+
+
+def pin_file_to_pinata(file_bytes: bytes, filename: str) -> Dict[str, Any]:
+    """Upload a PDF to Pinata and return its IPFS metadata."""
+    jwt = os.getenv("PINATA_JWT")
+    api_key = os.getenv("PINATA_API_KEY")
+    secret_api_key = os.getenv("PINATA_SECRET_API_KEY")
+
+    if not jwt and not (api_key and secret_api_key):
+        raise RuntimeError(
+            "Pinata credentials are missing. Set PINATA_JWT or PINATA_API_KEY and PINATA_SECRET_API_KEY in backend/.env."
+        )
+
+    headers: Dict[str, str] = {}
+    if jwt:
+        headers["Authorization"] = f"Bearer {jwt}"
+    else:
+        headers["pinata_api_key"] = api_key
+        headers["pinata_secret_api_key"] = secret_api_key
+
+    files = {"file": (filename, file_bytes, "application/pdf")}
+    response = requests.post(PINATA_API_URL, files=files, headers=headers, timeout=120)
+
+    if response.status_code >= 400:
+        detail = response.text
+        try:
+            detail = response.json().get("error", response.text)
+        except ValueError:
+            pass
+        raise RuntimeError(f"Pinata upload failed: {detail}")
+
+    payload = response.json()
+    ipfs_hash = payload.get("IpfsHash") or payload.get("ipfsHash")
+    if not ipfs_hash:
+        raise RuntimeError(f"Pinata response did not include an IPFS hash: {payload}")
+
+    return {
+        "storage": "pinata",
+        "ipfs_hash": ipfs_hash,
+        "ipfs_url": f"{PINATA_GATEWAY}/ipfs/{ipfs_hash}",
+        "original_filename": filename,
+        "pinata_response": payload,
+    }
 
 
 class CredentialHashRequest(BaseModel):
@@ -195,9 +242,18 @@ async def register_credential_upload(
                 detail="The uploaded file does not have a valid PDF signature.",
             )
 
+        safe_filename = filename.replace("\\", "/").split("/")[-1]
+
+        try:
+            pinata_result = pin_file_to_pinata(pdf_bytes, safe_filename)
+        except RuntimeError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=str(exc),
+            ) from exc
+
         # Compute SHA-256 from raw PDF bytes
         sha256_hash = hashlib.sha256(pdf_bytes).hexdigest()
-        safe_filename = filename.replace("\\", "/").split("/")[-1]
 
         # Register on Sepolia smart contract
         tx_hash = service.register_credential(sha256_hash)
@@ -215,7 +271,11 @@ async def register_credential_upload(
                 chain_id=status_info.get("chain_id", 11155111),
                 contract_address=status_info.get("contract_address", ""),
                 registration_tx_hash=tx_hash,
-                metadata={"file_size_bytes": total_size},
+                metadata={
+                    "file_size_bytes": total_size,
+                    "storage": "pinata",
+                    "ipfs": pinata_result,
+                },
             )
         except Exception as db_exc:
             db_persisted = False
@@ -228,7 +288,7 @@ async def register_credential_upload(
             actor_email=current_user["email"],
             resource_id=sha256_hash,
             success=True,
-            details=f"Registered PDF '{safe_filename}' on Sepolia. Tx: {tx_hash}",
+            details=f"Registered PDF '{safe_filename}' on Sepolia and pinned to Pinata. Tx: {tx_hash}",
         )
 
         return {
@@ -236,8 +296,9 @@ async def register_credential_upload(
             "filename": safe_filename,
             "sha256_hash": sha256_hash,
             "transaction_hash": tx_hash,
-            "message": "Credential registered successfully on Ethereum Sepolia",
+            "message": "Credential registered successfully on Ethereum Sepolia and stored in Pinata",
             "db_persisted": db_persisted,
+            "ipfs": pinata_result,
         }
 
     except HTTPException:

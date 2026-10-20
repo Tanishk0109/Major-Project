@@ -11,6 +11,10 @@ pyjwt
 pwdlib[argon2]
 argon2-cffi
 email-validator
+pillow
+pytesseract
+PyMuPDF
+requests
 pytest
 pytest-asyncio
 pymupdf

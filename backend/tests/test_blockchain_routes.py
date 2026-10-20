@@ -75,6 +75,31 @@ async def test_register_upload_viewer_forbidden(client: AsyncClient, viewer_toke
 
 
 @pytest.mark.asyncio
+async def test_register_upload_pins_to_pinata(client: AsyncClient, issuer_token: str):
+    with patch("app.routers.blockchain.pin_file_to_pinata") as mock_pin:
+        mock_pin.return_value = {
+            "ipfs_hash": "QmPinataTestHash",
+            "ipfs_url": "https://gateway.pinata.cloud/ipfs/QmPinataTestHash",
+            "storage": "pinata",
+        }
+
+        with patch("app.routers.blockchain.service.register_credential") as mock_reg:
+            mock_reg.return_value = "0xmockedtxhash1234567890abcdef1234567890abcdef1234567890abcdef12345678"
+
+            files = {"file": ("test.pdf", b"%PDF-1.4 dummy pdf bytes", "application/pdf")}
+            resp = await client.post(
+                "/api/blockchain/register-upload",
+                headers={"Authorization": f"Bearer {issuer_token}"},
+                files=files,
+            )
+
+            assert resp.status_code == 200
+            assert resp.json()["ipfs"]["ipfs_hash"] == "QmPinataTestHash"
+            assert resp.json()["ipfs"]["storage"] == "pinata"
+            mock_pin.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_revoke_requires_auth(client: AsyncClient):
     resp = await client.post(
         "/api/blockchain/revoke",
