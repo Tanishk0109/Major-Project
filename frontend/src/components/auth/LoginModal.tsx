@@ -138,16 +138,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onSucce
         {/* Demo Credentials Tip */}
         <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800/80 text-[11px] text-slate-400 space-y-1">
           <p className="font-semibold text-slate-300 flex items-center gap-1">
-            <Shield className="w-3 h-3 text-blue-400" /> Default Initial Administrator
+            <Shield className="w-3 h-3 text-blue-400" /> Local Issuer Account
           </p>
           <p className="font-mono text-slate-300">
-            Email: <span className="text-blue-400">admin@blockintel.org</span>
+            Email: <span className="text-blue-400">issuer@blockintel.org</span>
           </p>
           <p className="font-mono text-slate-300">
-            Password: <span className="text-blue-400">AdminPass123!</span>
+            Password: <span className="text-blue-400">IssuerPassword123!</span>
           </p>
           <p className="text-[10px] text-slate-500 pt-0.5">
-            Admin can provision new issuer or viewer accounts directly in the dashboard.
+            These credentials are stored only in this PC&apos;s local MongoDB.
           </p>
         </div>
       </div>

@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.credential_extractor import extract_credential_fields
 from app.ai_skill_extractor import analyze_skills_with_gemini
+from app.local_skill_analyzer import analyze_skills_locally
 from app.routers.blockchain import (
     pin_file_to_pinata,
     router as blockchain_router,
@@ -117,11 +118,17 @@ async def health_check():
 
 @app.post("/api/credentials/analyze-skills")
 async def analyze_credential_skills(request: SkillAnalysisRequest):
-    """Analyze extracted document text with Gemini."""
+    """Analyze extracted document text with the configured local or Gemini provider."""
 
     try:
+        provider = os.getenv("AI_PROVIDER", "local").strip().lower()
+        analyzer = (
+            analyze_skills_with_gemini
+            if provider == "gemini"
+            else analyze_skills_locally
+        )
         result = await run_in_threadpool(
-            analyze_skills_with_gemini,
+            analyzer,
             request.text,
         )
 
@@ -134,17 +141,14 @@ async def analyze_credential_skills(request: SkillAnalysisRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
     except RuntimeError as exc:
-        logger.error(
-            "Gemini analysis configuration or response error: %s",
-            exc,
-        )
+        logger.error("Skill analysis configuration or response error: %s", exc)
         raise HTTPException(
             status_code=502,
             detail="AI analysis failed. Check the API configuration and logs.",
         )
 
     except Exception:
-        logger.exception("Gemini skill analysis failed")
+        logger.exception("Skill analysis failed")
         raise HTTPException(
             status_code=502,
             detail="Unable to analyze the document with AI.",
