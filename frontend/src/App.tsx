@@ -75,7 +75,7 @@ const MainApp: React.FC = () => {
   const handleNavigateToSkills = (extractedText: string) => {
     setSkillsInitialText(extractedText);
     setActiveTab('skills');
-    addToast('info', 'Document text loaded into AI Skill Analysis');
+    addToast('info', 'Document text loaded into Skill Analysis');
   };
 
   return (

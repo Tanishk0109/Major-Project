@@ -39,8 +39,8 @@ export const Header: React.FC<HeaderProps> = ({
       subtitle: 'Commit credential SHA-256 fingerprint to Ethereum Sepolia testnet',
     },
     skills: {
-      title: 'AI Skill Intelligence',
-      subtitle: 'Extract skills, projects, and domain competencies via Google Gemini AI',
+      title: 'Skill Intelligence',
+      subtitle: 'Extract skills, projects, and domain competencies using local NLP',
     },
     history: {
       title: 'Credential History & Audits',
@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'overview', label: 'Overview' },
     { id: 'verify', label: 'Verify Credential' },
     { id: 'register', label: 'Register Credential' },
-    { id: 'skills', label: 'AI Skill Analysis' },
+    { id: 'skills', label: 'Skill Analysis' },
     { id: 'history', label: 'Credential History' },
   ];
 
