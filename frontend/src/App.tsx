@@ -13,6 +13,7 @@ import { RegisterView } from './components/register/RegisterView';
 import { SkillAnalysisView } from './components/skills/SkillAnalysisView';
 import { HistoryView } from './components/history/HistoryView';
 import { UserManagementView } from './components/admin/UserManagementView';
+import { ProfileView } from './components/profile/ProfileView';
 import { LoginModal } from './components/auth/LoginModal';
 
 const MainApp: React.FC = () => {
@@ -148,6 +149,8 @@ const MainApp: React.FC = () => {
               onOpenLogin={() => setIsLoginModalOpen(true)}
             />
           )}
+
+          {activeTab === 'profile' && <ProfileView />}
 
           {activeTab === 'admin' && isAdmin && <UserManagementView />}
         </main>
