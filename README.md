@@ -71,7 +71,7 @@ Ensure you have the following installed on your machine:
 
 | Requirement | Recommended Version | Purpose |
 | :--- | :--- | :--- |
-| **Node.js** | `>= 18.x` | Frontend development & Hardhat tooling |
+| **Node.js** | `>= 22.x` for Hardhat (frontend alone: `>= 18.x`) | Frontend development & smart contract tooling |
 | **npm** | `>= 9.x` | Package manager for frontend |
 | **Python** | `>= 3.10` | Backend REST API (`FastAPI`, `Web3.py`) |
 | **Docker & Docker Compose** | Latest | Running MongoDB container effortlessly |
@@ -234,7 +234,17 @@ FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 > python -c "import secrets; print(secrets.token_hex(32))"
 > ```
 
-#### Step 2.5: Provision the Initial Administrator Account
+#### Step 2.5: Compile the Smart Contract
+The backend loads the contract ABI from Hardhat's generated artifacts. Those files are not included in the repository, so compile the contract once before starting the backend. The blockchain dependencies require Node.js 22 or newer.
+
+```bash
+cd blockchain
+npm install
+npx hardhat compile
+cd ..
+```
+
+#### Step 2.6: Provision the Initial Administrator Account
 Before starting the application, provision an initial administrator user:
 
 ```bash
@@ -243,7 +253,7 @@ python scripts/create_admin.py --name "System Administrator" --email admin@block
 
 *(You will use these credentials to log in on the frontend to access registration, revocation, and user management features).*
 
-#### Step 2.6: Start the FastAPI Backend Server
+#### Step 2.7: Start the FastAPI Backend Server
 ```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
@@ -437,3 +447,8 @@ npm run build
   FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
   ```
 - Ensure both frontend and backend are running on their default ports (`5173` and `8000`).
+
+### 6. `Contract artifact not found`
+- From the `backend/` directory, run `cd blockchain && npm install && npx hardhat compile`.
+- This generates the ABI artifact the backend needs under `backend/blockchain/artifacts/`.
+- If `npm install` warns that a dependency requires Node.js `>=22`, switch to Node.js 22 or newer before running Hardhat.
