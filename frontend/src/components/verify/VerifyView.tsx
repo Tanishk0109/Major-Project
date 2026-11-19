@@ -656,7 +656,7 @@ export const VerifyView: React.FC<VerifyViewProps> = ({
               )}
             </div>
 
-            {/* Right 1 col: Extraction Metadata & AI Skill Trigger */}
+            {/* Right 1 col: Extraction Metadata & Skill Trigger */}
             <div className="custom-card p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <h4 className="text-sm font-semibold text-slate-200 pb-3 border-b border-slate-800 flex items-center gap-2">
@@ -711,14 +711,14 @@ export const VerifyView: React.FC<VerifyViewProps> = ({
                 )}
               </div>
 
-              {/* Action trigger: Jump to AI Skill Intelligence */}
+              {/* Action trigger: Jump to Skill Intelligence */}
               <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/30 space-y-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-purple-400" />
-                  <span className="text-xs font-semibold text-purple-200">AI Skill Analysis</span>
+                  <span className="text-xs font-semibold text-purple-200">Skill Analysis</span>
                 </div>
                 <p className="text-[11px] text-purple-300/80 leading-relaxed">
-                  Use Google Gemini to extract verified competencies, projects, and evidence from this credential.
+                  Extract competencies, projects, and evidence from this credential using local NLP.
                 </p>
                 <button
                   onClick={() =>
@@ -727,7 +727,7 @@ export const VerifyView: React.FC<VerifyViewProps> = ({
                   className="w-full py-2 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-purple-600/20 transition-colors"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Analyze with Gemini AI
+                  Analyze Skills
                 </button>
               </div>
             </div>

@@ -56,9 +56,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'skills' as ActiveTab,
-      label: 'AI Skill Analysis',
+      label: 'Skill Analysis',
       icon: Sparkles,
-      description: 'Gemini NLP intelligence',
+      description: 'Local NLP extraction',
     },
     {
       id: 'history' as ActiveTab,
@@ -91,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               v1.0
             </span>
           </span>
-          <p className="text-[11px] text-slate-400 -mt-0.5">Credential Verification & AI</p>
+          <p className="text-[11px] text-slate-400 -mt-0.5">Credential Verification & NLP</p>
         </div>
       </div>
 

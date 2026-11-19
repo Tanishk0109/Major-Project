@@ -82,15 +82,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="relative z-10 max-w-3xl">
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs text-blue-400 font-medium mb-3">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-            Ethereum Sepolia & Gemini 3.8 Intelligence
+            Ethereum Sepolia & Local NLP
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-            Cryptographic Credential Verification & AI Extraction
+            Cryptographic Credential Verification & Skill Extraction
           </h2>
           <p className="text-sm text-slate-300 mt-2 leading-relaxed">
             BlockIntel verifies academic certificates and transcripts by checking their SHA-256 digital
             fingerprint against an immutable smart contract on Ethereum Sepolia. Extracted document text
-            is analyzed via Google Gemini AI to uncover grounded competencies and projects.
+            is analyzed locally to identify evidence-grounded competencies and projects.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 mt-5">
@@ -113,7 +113,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors"
             >
               <Sparkles className="w-4 h-4 text-purple-400" />
-              AI Skill Extraction
+              Skill Extraction
             </button>
           </div>
         </div>
@@ -382,11 +382,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <Sparkles className="w-4 h-4" />
           </div>
           <h3 className="font-semibold text-slate-100 text-sm flex items-center justify-between">
-            AI Skill Extraction
+            Skill Extraction
             <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-purple-400 transition-colors" />
           </h3>
           <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-            Extract competencies, tools, frameworks, and projects using structured Gemini AI intelligence.
+            Extract competencies, tools, frameworks, and projects using local evidence-based NLP.
           </p>
         </div>
       </div>
@@ -413,7 +413,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <Clock className="w-8 h-8 mx-auto text-slate-600 mb-2" />
             <p className="text-sm font-medium text-slate-300">No session events recorded yet</p>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              Perform a credential verification, register a new PDF hash on Sepolia, or run an AI skill extraction to populate this activity log.
+              Perform a credential verification, register a new PDF hash on Sepolia, or run a skill extraction to populate this activity log.
             </p>
           </div>
         ) : (
