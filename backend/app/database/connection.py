@@ -61,6 +61,10 @@ async def _ensure_indexes(db: AsyncIOMotorDatabase) -> None:
         await db.audit_logs.create_index("actor_user_id", name="idx_audit_actor")
         await db.audit_logs.create_index("action", name="idx_audit_action")
 
+        # Resume profile indexes
+        await db.resume_profiles.create_index("user_id", unique=True, name="uniq_resume_profile_user")
+        await db.resume_profiles.create_index("updated_at", name="idx_resume_profile_updated_at")
+
         logger.info("MongoDB indexes verified successfully")
     except Exception as exc:
         logger.error("Failed to ensure MongoDB indexes: %s", exc)

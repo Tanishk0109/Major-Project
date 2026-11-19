@@ -46,6 +46,10 @@ export const Header: React.FC<HeaderProps> = ({
       title: 'Credential History & Audits',
       subtitle: 'Audit trail of registered and revoked credentials stored in MongoDB',
     },
+    profile: {
+      title: 'Résumé Profile',
+      subtitle: 'Extract linked certificates, verify them on Sepolia, and save skills to the profile',
+    },
     admin: {
       title: 'Issuer & User Management',
       subtitle: 'Provision academic issuer accounts and manage system role permissions',
@@ -58,6 +62,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'register', label: 'Register Credential' },
     { id: 'skills', label: 'AI Skill Analysis' },
     { id: 'history', label: 'Credential History' },
+    { id: 'profile', label: 'Résumé Profile' },
   ];
 
   if (isAdmin) {

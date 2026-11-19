@@ -8,6 +8,7 @@ BlockIntel is an end-to-end decentralized credential verification and skill inte
 
 - [Features](#-features)
 - [System Architecture](#-system-architecture)
+- [Résumé Profile Flow](#-résumé-profile-flow)
 - [Prerequisites](#-prerequisites)
 - [Project Structure](#-project-structure)
 - [Quick Start Guide](#-quick-start-guide)
@@ -30,6 +31,7 @@ BlockIntel is an end-to-end decentralized credential verification and skill inte
 - **🔒 Blockchain-Backed Credential Verification**: Real-time cryptographic verification of certificates on Ethereum Sepolia testnet using SHA-256 document hashing.
 - **📜 Smart Contract Issuance & Revocation**: Authorized institutional issuers can register certificate fingerprints and revoke compromised or invalid credentials on-chain.
 - **🤖 AI Skill & Competency Extraction**: Powered by Google Gemini to analyze certificate contents, detect domain skills, verify course objectives, and generate insights.
+- **🧾 Résumé Profile & Linked Certificate Verification**: Upload a PDF résumé; the backend detects links in text and PDF annotations, downloads the linked certificates into a short-lived **in-memory** cache, verifies each SHA-256 fingerprint on Ethereum Sepolia, and stores résumé-person details, extracted skills, and verification results in the user profile.
 - **📄 Native PDF Inspection & OCR Fallback**: High-speed digital text extraction with PyMuPDF, with automated Tesseract OCR fallback for scanned certificates.
 - **🛡️ Secure Role-Based Access Control (RBAC)**: Secure authentication with JWT tokens, Argon2id password hashing, and role permissions (`admin`, `issuer`, `viewer`).
 - **📊 Comprehensive Audit Trail & History**: Complete MongoDB audit logs for credential registrations, revocations, and system actions.
@@ -41,7 +43,7 @@ BlockIntel is an end-to-end decentralized credential verification and skill inte
 ```
 ┌────────────────────────────────────────────────────────┐
 │             BlockIntel React UI (Vite)                │
-│       (Overview | Verify | Register | Skills | Admin)  │
+│ (Overview | Verify | Register | Skills | Profile | Admin)│
 └───────────────────────────┬────────────────────────────┘
                             │ HTTP / JSON (REST)
                             ▼
@@ -62,6 +64,25 @@ BlockIntel is an end-to-end decentralized credential verification and skill inte
 │  (Users, Audit, Credentials) │ │ (CredentialRegistry Contract)│
 └──────────────────────────────┘ └──────────────────────────────┘
 ```
+
+---
+
+## 🧾 Résumé Profile Flow
+
+The **Résumé Profile** tab lets any authenticated user upload their own PDF résumé; administrators may also target another account with `target_user_id`.
+
+1. **Inspect** — PyMuPDF (plus OCR fallback) extracts text and structured person/degree/branch fields, while both plain-text URLs and clickable PDF URI annotations are collected.
+2. **Extract skills** — Google Gemini produces skills/projects/summary; explicit skill keywords are also detected deterministically.
+3. **Verify links** — Each linked PDF is fetched with SSRF protections (https-only, public IPs only, optional host allowlist, redirect validation, 10 MB cap), hashed with SHA-256, and checked with `BlockchainService.get_credential_status()`.
+4. **Cache temporarily** — Raw certificate bytes and a first-page PNG preview live only in a server-side TTL/LRU memory cache (default 15 minutes). Nothing is written to disk or browser storage.
+5. **Persist profile** — MongoDB collection `resume_profiles` stores the résumé hash, person details, skills, and per-certificate verification results. Raw PDF bytes are never stored there.
+
+| Endpoint | Method | Auth | Purpose |
+| :--- | :--- | :--- | :--- |
+| `/api/profile/resume` | `POST` | User / Admin | Upload a résumé and create/update the profile. Admin may pass `?target_user_id=<id>`. |
+| `/api/profile/me` | `GET` | User | Fetch the current user's saved profile. |
+| `/api/profile/{user_id}` | `GET` | Admin | Fetch another user's saved profile. |
+| `/api/profile/preview/{token}` | `GET` | Owner / Admin | Serve the short-lived first-page PNG preview of a linked certificate. |
 
 ---
 
@@ -96,15 +117,20 @@ BlockIntel/
 │   │   ├── blockchain_service.py # Web3.py wrapper for smart contract calls
 │   │   ├── ai_skill_extractor.py # Google Gemini AI integration
 │   │   ├── credential_extractor.py # Regex & semantic field extractor
+│   │   ├── link_extractor.py    # Text + PDF annotation link detection
+│   │   ├── link_verifier.py     # SSRF-safe fetch, SHA-256 & Sepolia status
+│   │   ├── cache.py             # In-memory TTL/LRU certificate cache
+│   │   ├── profile_models.py    # Pydantic schemas for saved résumé profiles
+│   │   ├── profile_service.py   # Résumé → links → verification → profile flow
 │   │   ├── auth/               # JWT authentication, security & router
 │   │   ├── database/           # Motor async MongoDB client & repositories
-│   │   └── routers/            # Blockchain & Credential endpoints
+│   │   └── routers/            # Blockchain, Credential & Profile endpoints
 │   ├── blockchain/             # Hardhat Solidity smart contract project
 │   │   ├── contracts/          # CredentialRegistry.sol
 │   │   └── hardhat.config.ts   # Hardhat Sepolia configuration
 │   ├── scripts/
 │   │   └── create_admin.py     # Script to provision the initial administrator
-│   └── tests/                  # Unit and integration tests (29 passing tests)
+│   └── tests/                  # Unit and integration tests (35 passing tests)
 │
 └── frontend/                   # React 18 + TypeScript + Vite frontend
     ├── .env.example            # Frontend environment template
@@ -113,7 +139,7 @@ BlockIntel/
     ├── tailwind.config.js      # Tailwind CSS styling configuration
     └── src/
         ├── App.tsx             # Root React component and tab routing
-        ├── components/         # Views: Verify, Register, Skills, History, Admin
+        ├── components/         # Views: Verify, Register, Skills, Profile, History, Admin
         ├── context/            # AuthContext, ToastContext, SessionActivityContext
         └── services/           # Axios/Fetch API client
 ```
@@ -227,6 +253,18 @@ JWT_ALGORITHM=HS256
 
 # Allowed Frontend Origins (comma-separated)
 FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+
+# Résumé Profile & linked certificate fetching
+RESUME_MAX_LINKS=20
+RESUME_CACHE_TTL_MINUTES=15
+RESUME_CACHE_MAX_ENTRIES=100
+LINK_MAX_BYTES=10485760
+LINK_CONNECT_TIMEOUT=5
+LINK_READ_TIMEOUT=15
+LINK_FETCH_MODE=allowlist
+LINK_ALLOWED_HOSTS=gateway.pinata.cloud,*.university.edu
+PROFILE_RATE_LIMIT_REQUESTS=10
+PROFILE_RATE_LIMIT_WINDOW=60
 ```
 
 > 💡 **Tip for `JWT_SECRET_KEY`**: You can generate a cryptographically strong secret in your terminal using:
@@ -323,6 +361,18 @@ http://localhost:5173
 | `JWT_EXPIRE_MINUTES` | No | `60` | JWT expiration lifetime in minutes |
 | `JWT_ALGORITHM` | No | `HS256` | JWT signing algorithm |
 | `FRONTEND_ORIGINS` | No | `http://localhost:5173,http://127.0.0.1:5173` | CORS allowed origins |
+| `RESUME_MAX_LINKS` | No | `20` | Maximum certificate links extracted per résumé |
+| `RESUME_CACHE_TTL_MINUTES` | No | `15` | Lifetime of in-memory certificate bytes and previews |
+| `RESUME_CACHE_MAX_ENTRIES` | No | `100` | Maximum number of cached certificate entries (LRU eviction) |
+| `LINK_MAX_BYTES` | No | `10485760` | Maximum downloadable linked certificate size (bytes) |
+| `LINK_CONNECT_TIMEOUT` | No | `5` | Connection timeout for link fetching (seconds) |
+| `LINK_READ_TIMEOUT` | No | `15` | Read timeout for link fetching (seconds) |
+| `LINK_FETCH_MODE` | No | `allowlist` | `allowlist` (recommended) or `public`. Hosts are still restricted to public IPs. |
+| `LINK_ALLOWED_HOSTS` | No | *(empty)* | Comma-separated allowed hosts for certificate links; supports `*.example.edu` wildcards. Required when `LINK_FETCH_MODE=allowlist`. |
+| `PROFILE_RATE_LIMIT_REQUESTS` | No | `10` | Résumé uploads allowed per user within the rate-limit window |
+| `PROFILE_RATE_LIMIT_WINDOW` | No | `60` | Rate-limit window in seconds |
+
+> **Note:** With the default `LINK_FETCH_MODE=allowlist` and an empty `LINK_ALLOWED_HOSTS`, all certificate links are rejected. Add the hosts that may serve certificates (for example your IPFS gateway and institution domains) to `backend/.env`, or use `public` mode in a trusted development environment.
 
 ### Frontend (`frontend/.env`)
 
@@ -402,12 +452,12 @@ npx hardhat test
 
 ## 🧪 Testing
 
-### Backend Unit & Integration Tests (29 tests)
+### Backend Unit & Integration Tests (35 tests)
 With your Python virtual environment activated in `backend/`:
 ```bash
 pytest
 ```
-*Tests cover JWT authentication, role permission boundaries, blockchain API mock endpoints, PDF extraction, and MongoDB repositories.*
+*Tests cover JWT authentication, role permission boundaries, blockchain API mock endpoints, PDF extraction, MongoDB repositories, and the résumé profile flow (link extraction, mocked certificate fetch, Sepolia status, admin targeting, and preview authorization).*
 
 ### Frontend Typecheck & Build Validation
 In `frontend/`:
