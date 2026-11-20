@@ -66,6 +66,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: History,
       description: 'MongoDB audits & records',
     },
+    {
+      id: 'profile' as ActiveTab,
+      label: 'Résumé Profile',
+      icon: UserCheck,
+      description: 'Linked certificate verification & skills',
+    },
   ];
 
   if (isAdmin) {

@@ -15,9 +15,6 @@ pillow
 pytesseract
 PyMuPDF
 requests
-httpx
+python-docx
 pytest
 pytest-asyncio
-pymupdf
-pytesseract
-pillow

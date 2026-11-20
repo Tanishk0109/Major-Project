@@ -10,6 +10,8 @@ import {
   UserProfile,
   CredentialHistoryResponse,
   DashboardStatistics,
+  ResumeProfile,
+  ResumeProfileResponse,
 } from '../types';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
@@ -283,6 +285,42 @@ export const api = {
       headers: getAuthHeaders(),
     });
     return await handleResponse<DashboardStatistics>(response);
+  },
+
+  // ---------------------------------------------------------------------------
+  // Resume Profile & Linked Certificates
+  // ---------------------------------------------------------------------------
+
+  async uploadResumeForProfile(file: File, targetUserId?: string): Promise<ResumeProfileResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const query = targetUserId ? `?target_user_id=${encodeURIComponent(targetUserId)}` : '';
+    const response = await fetch(`${API_BASE_URL}/api/profile/resume${query}`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: formData,
+    });
+
+    return await handleResponse<ResumeProfileResponse>(response);
+  },
+
+  async getMyProfile(): Promise<ResumeProfile> {
+    const response = await fetch(`${API_BASE_URL}/api/profile/me`, {
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse<ResumeProfile>(response);
+  },
+
+  async getProfilePreview(token: string): Promise<Blob> {
+    const response = await fetch(
+      `${API_BASE_URL}/api/profile/preview/${encodeURIComponent(token)}`,
+      { headers: getAuthHeaders() },
+    );
+    if (!response.ok) {
+      throw new ApiError('Preview is no longer available.', response.status);
+    }
+    return await response.blob();
   },
 };
 

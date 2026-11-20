@@ -33,6 +33,7 @@ async def setup_test_database():
     await db.users.delete_many({})
     await db.credentials.delete_many({})
     await db.audit_logs.delete_many({})
+    await db.resume_profiles.delete_many({})
 
     # Seed test users: admin, issuer, viewer, and deactivated_user
     pwd_hash = hash_password("Password123!")
@@ -75,6 +76,7 @@ async def setup_test_database():
     await db.users.delete_many({})
     await db.credentials.delete_many({})
     await db.audit_logs.delete_many({})
+    await db.resume_profiles.delete_many({})
     await close_db()
 
 
