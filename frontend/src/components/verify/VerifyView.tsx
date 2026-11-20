@@ -264,7 +264,7 @@ export const VerifyView: React.FC<VerifyViewProps> = ({
               Document Upload & Blockchain Verification
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Authoritative validation: computes SHA-256 from raw PDF bytes and checks Ethereum Sepolia status.
+              Authoritative validation: computes SHA-256 from raw file bytes and checks Ethereum Sepolia status.
             </p>
           </div>
           <button
@@ -376,12 +376,12 @@ export const VerifyView: React.FC<VerifyViewProps> = ({
             selectedFile={selectedFile}
             onClear={handleClearFile}
             disabled={isVerifying}
-            label="Upload Academic Certificate, Transcript, or Degree (PDF)"
+            label="Upload Academic Certificate, Transcript, or Degree (PDF, DOCX, Image, or Text)"
           />
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
             <p className="text-xs text-slate-400">
-              Only authentic document bytes are hashed. Native and OCR scanned pages supported up to 10 MB.
+              Only authentic document bytes are hashed. Native text, OCR, and DOCX extraction supported up to 10 MB.
             </p>
             <button
               onClick={handleVerifyUpload}

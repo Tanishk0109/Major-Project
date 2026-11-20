@@ -8,9 +8,15 @@ interface DropZoneProps {
   disabled?: boolean;
   maxSizeBytes?: number;
   label?: string;
+  acceptedFormats?: string;
 }
 
 const DEFAULT_MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+
+const DENIED_EXTENSIONS = new Set([
+  '.exe', '.dll', '.bat', '.cmd', '.sh', '.com', '.msi',
+  '.scr', '.pif', '.vbs', '.wsf', '.ps1', '.sys', '.drv',
+]);
 
 export const DropZone: React.FC<DropZoneProps> = ({
   onFileSelect,
@@ -18,7 +24,8 @@ export const DropZone: React.FC<DropZoneProps> = ({
   onClear,
   disabled = false,
   maxSizeBytes = DEFAULT_MAX_SIZE,
-  label = 'Upload Academic Credential (PDF)',
+  label = 'Upload Academic Credential (PDF, DOCX, Image, or Text)',
+  acceptedFormats = '.pdf,.docx,.doc,.png,.jpg,.jpeg,.tiff,.bmp,.gif,.txt,.md,.csv',
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
@@ -30,11 +37,17 @@ export const DropZone: React.FC<DropZoneProps> = ({
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
+  const getFileExtension = (name: string): string => {
+    const dot = name.lastIndexOf('.');
+    return dot >= 0 ? name.substring(dot).toLowerCase() : '';
+  };
+
   const validateAndPass = (file: File) => {
     setClientError(null);
 
-    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
-      setClientError('Invalid file type. Please upload a valid PDF document (.pdf).');
+    const ext = getFileExtension(file.name);
+    if (DENIED_EXTENSIONS.has(ext)) {
+      setClientError(`Executable files (${ext}) are not allowed. Please upload a document, image, or text file.`);
       return;
     }
 
@@ -46,7 +59,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
     }
 
     if (file.size === 0) {
-      setClientError('The selected PDF file is empty (0 bytes).');
+      setClientError('The selected file is empty (0 bytes).');
       return;
     }
 
@@ -93,7 +106,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-100 truncate">{selectedFile.name}</p>
               <p className="text-xs text-slate-400">
-                {formatFileSize(selectedFile.size)} • PDF Document
+                {formatFileSize(selectedFile.size)} • {getFileExtension(selectedFile.name).replace('.', '').toUpperCase() || 'Document'}
               </p>
             </div>
           </div>
@@ -127,7 +140,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
           <input
             ref={inputRef}
             type="file"
-            accept=".pdf,application/pdf"
+            accept={acceptedFormats}
             className="hidden"
             onChange={handleInputChange}
             disabled={disabled}
@@ -137,9 +150,9 @@ export const DropZone: React.FC<DropZoneProps> = ({
           </div>
           <p className="text-sm font-medium text-slate-200">{label}</p>
           <p className="text-xs text-slate-400 mt-1">
-            Drag and drop your PDF here, or <span className="text-blue-400 underline">browse files</span>
+            Drag and drop your file here, or <span className="text-blue-400 underline">browse files</span>
           </p>
-          <p className="text-[11px] text-slate-500 mt-2">Maximum file size: 10 MB • Scanned & digital PDFs supported</p>
+          <p className="text-[11px] text-slate-500 mt-2">Maximum file size: 10 MB • PDF, DOCX, images, and text files supported</p>
         </div>
       )}
 

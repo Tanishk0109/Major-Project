@@ -160,7 +160,7 @@ export const ProfileView: React.FC = () => {
           Résumé → Linked Certificate Verification
         </p>
         <p className="text-blue-300/80">
-          The backend reads text and clickable links from the uploaded PDF, downloads the linked
+          The backend reads text and clickable links from the uploaded document, downloads the linked
           certificates into a short-lived in-memory cache, verifies each SHA-256 fingerprint on
           Ethereum Sepolia, and stores the extracted skills, person details, and verification
           results in the user profile. No certificate bytes are written to disk.
@@ -174,7 +174,7 @@ export const ProfileView: React.FC = () => {
             Upload Résumé
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            PDF only, maximum 10 MB. Links in text and PDF annotations are both detected.
+            PDF, DOCX, images, or text files — maximum 10 MB. Links in text and PDF annotations are both detected.
           </p>
         </div>
 
@@ -200,7 +200,7 @@ export const ProfileView: React.FC = () => {
           selectedFile={file}
           onClear={() => setFile(null)}
           disabled={isUploading}
-          label="Select a PDF résumé"
+          label="Select a résumé (PDF, DOCX, Image, or Text)"
         />
 
         {error && (

@@ -21,6 +21,12 @@ from app.link_extractor import (
     extract_annotation_links,
     extract_urls_from_text,
 )
+from app.file_inspector import (
+    detect_file_type,
+    get_mime_type,
+    inspect_non_pdf_file,
+    is_denied_extension,
+)
 from app.ai_skill_extractor import analyze_skills_with_gemini
 from app.routers.blockchain import (
     pin_file_to_pinata,
@@ -315,6 +321,23 @@ def inspect_pdf(pdf_bytes: bytes) -> dict:
 
 
 # --------------------------------------------------
+# Format-agnostic file inspection (delegates to inspect_pdf for PDFs)
+# --------------------------------------------------
+
+def inspect_file(file_bytes: bytes, filename: str) -> dict:
+    """Inspect any supported file format. PDFs use the existing mature pipeline."""
+    file_type = detect_file_type(file_bytes, filename)
+
+    if file_type == "pdf":
+        result = inspect_pdf(file_bytes)
+        result["mime_type"] = "application/pdf"
+        return result
+
+    result = inspect_non_pdf_file(file_bytes, filename)
+    return result
+
+
+# --------------------------------------------------
 # Blockchain verification helper
 # --------------------------------------------------
 
@@ -367,19 +390,20 @@ async def validate_certificate(
     file: UploadFile = File(...),
 ):
     """
-    Inspect a PDF and check its SHA-256 hash against the blockchain.
+    Inspect an uploaded file and check its SHA-256 hash against the blockchain.
 
+    Supports PDF, DOCX, images, and plain text files.
     This endpoint never registers a credential automatically.
     """
 
     try:
         filename = file.filename or ""
 
-        # The extension is an initial check, not proof of file type.
-        if not filename.lower().endswith(".pdf"):
+        # Block dangerous executable extensions
+        if is_denied_extension(filename):
             raise HTTPException(
                 status_code=400,
-                detail="Only PDF certificate files are accepted.",
+                detail="Executable files are not allowed. Upload a document, image, or text file.",
             )
 
         # Read in chunks to enforce the size limit.
@@ -408,14 +432,14 @@ async def validate_certificate(
                 detail="The uploaded file is empty.",
             )
 
-        pdf_bytes = b"".join(chunks)
+        file_bytes = b"".join(chunks)
 
         safe_filename = filename.replace("\\", "/").split("/")[-1]
 
         try:
             pinata_result = await run_in_threadpool(
                 pin_file_to_pinata,
-                pdf_bytes,
+                file_bytes,
                 safe_filename,
             )
         except RuntimeError as exc:
@@ -425,10 +449,11 @@ async def validate_certificate(
                 "error": str(exc),
             }
 
-        # Step 1: Inspect PDF and calculate its hash.
+        # Step 1: Inspect file and calculate its hash.
         result = await run_in_threadpool(
-            inspect_pdf,
-            pdf_bytes,
+            inspect_file,
+            file_bytes,
+            safe_filename,
         )
 
         # Step 2: Verify the hash against the deployed smart contract.
