@@ -326,3 +326,40 @@ class AuditLogRepository:
         except Exception as exc:
             logger.warning("Failed to list audit logs: %s", exc)
             return []
+
+
+# ---------------------------------------------------------------------------
+# Resume Profile Repository
+# ---------------------------------------------------------------------------
+
+class ResumeProfileRepository:
+
+    @staticmethod
+    async def get_by_user(user_id: str) -> Optional[Dict[str, Any]]:
+        db = get_db()
+        doc = await db.resume_profiles.find_one({"user_id": user_id})
+        return _format_id(doc)
+
+    @staticmethod
+    async def upsert(user_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        db = get_db()
+        now = datetime.now(timezone.utc)
+        document = dict(payload)
+        document["user_id"] = user_id
+        document["updated_at"] = now
+
+        await db.resume_profiles.update_one(
+            {"user_id": user_id},
+            {
+                "$set": document,
+                "$setOnInsert": {"created_at": now},
+            },
+            upsert=True,
+        )
+
+        return await ResumeProfileRepository.get_by_user(user_id)
+
+    @staticmethod
+    async def delete(user_id: str) -> None:
+        db = get_db()
+        await db.resume_profiles.delete_one({"user_id": user_id})

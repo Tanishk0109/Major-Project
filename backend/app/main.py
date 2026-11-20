@@ -16,6 +16,11 @@ from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.credential_extractor import extract_credential_fields
+from app.link_extractor import (
+    deduplicate_links,
+    extract_annotation_links,
+    extract_urls_from_text,
+)
 from app.ai_skill_extractor import analyze_skills_with_gemini
 from app.routers.blockchain import (
     pin_file_to_pinata,
@@ -24,6 +29,7 @@ from app.routers.blockchain import (
 )
 from app.auth.router import router as auth_router
 from app.routers.credentials import router as credentials_router
+from app.routers.profile import router as profile_router
 from app.database.connection import init_db, close_db, check_db_health
 
 load_dotenv()
@@ -68,6 +74,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(blockchain_router)
 app.include_router(credentials_router)
+app.include_router(profile_router)
 
 
 # --------------------------------------------------
@@ -79,6 +86,7 @@ MAX_PAGES = 100
 MAX_OCR_PAGES = 10
 MAX_TEXT_CHARACTERS = 12000
 CHUNK_SIZE = 1024 * 1024  # 1 MB
+MAX_DETECTED_LINKS = int(os.getenv("RESUME_MAX_LINKS", "20"))
 
 
 # --------------------------------------------------
@@ -269,6 +277,11 @@ def inspect_pdf(pdf_bytes: bytes) -> dict:
                 extracted_text
             )
 
+            detected_links = deduplicate_links(
+                extract_urls_from_text(extracted_text)
+                + extract_annotation_links(document)
+            )[:MAX_DETECTED_LINKS]
+
     except HTTPException:
         raise
 
@@ -287,6 +300,7 @@ def inspect_pdf(pdf_bytes: bytes) -> dict:
         "sha256": sha256_hash,
         "metadata": metadata,
         "credential_fields": credential_fields,
+        "detected_links": detected_links,
         "text_extraction": {
             "character_count": len(extracted_text),
             "extracted_text": extracted_text[:MAX_TEXT_CHARACTERS],

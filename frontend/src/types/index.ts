@@ -191,7 +191,7 @@ export interface DashboardStatistics {
 
 export interface SessionActivity {
   id: string;
-  type: 'verify' | 'register' | 'revoke' | 'skill_analysis';
+  type: 'verify' | 'register' | 'revoke' | 'skill_analysis' | 'profile';
   title: string;
   filename: string;
   status: 'success' | 'warning' | 'error';
@@ -201,4 +201,47 @@ export interface SessionActivity {
   txHash?: string;
 }
 
-export type ActiveTab = 'overview' | 'verify' | 'register' | 'skills' | 'history' | 'admin';
+export interface ProfilePersonalDetails {
+  student_name: string | null;
+  institution_name: string | null;
+  degree: string | null;
+  branch: string | null;
+  certificate_number: string | null;
+  graduation_year: number | null;
+}
+
+export interface ProfileCertificate {
+  url: string;
+  final_url?: string | null;
+  filename?: string | null;
+  status: 'verified' | 'revoked' | 'unregistered' | 'unavailable' | 'fetch_failed';
+  message: string;
+  sha256?: string | null;
+  registered?: boolean | null;
+  revoked?: boolean | null;
+  valid?: boolean | null;
+  issuer?: string | null;
+  verified_at: string;
+  preview_token?: string | null;
+  metadata?: { pages?: number | null; title?: string | null };
+}
+
+export interface ResumeProfile {
+  id: string;
+  user_id: string;
+  source_resume_hash: string;
+  personal_details: ProfilePersonalDetails;
+  explicit_skills: string[];
+  ai_skill_analysis: SkillAnalysisData;
+  certificates: ProfileCertificate[];
+  warnings: string[];
+  updated_at: string;
+}
+
+export interface ResumeProfileResponse {
+  status: string;
+  message: string;
+  profile: ResumeProfile;
+}
+
+export type ActiveTab = 'overview' | 'verify' | 'register' | 'skills' | 'history' | 'profile' | 'admin';
