@@ -9,6 +9,7 @@ import {
   TokenResponse,
   UserProfile,
   CredentialHistoryResponse,
+  SepoliaHistoryResponse,
   DashboardStatistics,
   ResumeProfile,
   ResumeProfileResponse,
@@ -271,6 +272,18 @@ export const api = {
     });
 
     return await handleResponse<CredentialHistoryResponse>(response);
+  },
+
+  async getSepoliaHistory(page: number = 1, limit: number = 10, query?: string): Promise<SepoliaHistoryResponse> {
+    const params = new URLSearchParams();
+    params.set('page', String(page));
+    params.set('limit', String(limit));
+    if (query && query.trim()) {
+      params.set('query', query.trim());
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/blockchain/history?${params.toString()}`);
+    return await handleResponse<SepoliaHistoryResponse>(response);
   },
 
   async getCredentialDetails(hash: string): Promise<any> {

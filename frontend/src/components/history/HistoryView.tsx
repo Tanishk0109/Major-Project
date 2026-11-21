@@ -36,6 +36,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
+  const [source, setSource] = useState<'mongodb' | 'sepolia'>('mongodb');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,7 +58,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
     setIsLoading(true);
     setError(null);
     try {
-      const res = await api.getHistory(p, 10, q);
+      const res = source === 'sepolia'
+        ? await api.getSepoliaHistory(p, 10, q)
+        : await api.getHistory(p, 10, q);
       setItems(res.items);
       setTotal(res.total);
       setPages(res.pages);
@@ -68,7 +71,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, source]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -117,6 +120,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
       );
 
       setSelectedForRevoke(null);
+      void fetchHistory(page, searchQuery);
     } catch (err: any) {
       const msg = err instanceof ApiError ? err.message : 'Revocation failed.';
       setRevokeError(msg);
@@ -178,12 +182,35 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
               Persistent Credential History & Audit Records
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Live records persisted in MongoDB and verified against Ethereum Sepolia.
+              {source === 'sepolia'
+                ? 'History rebuilt from CredentialRegistry events on Sepolia (no MongoDB dependency).'
+                : 'Live records persisted in MongoDB and verified against Ethereum Sepolia.'}
             </p>
           </div>
-          <span className="text-xs font-mono text-slate-400">
-            {total} {total === 1 ? 'record' : 'records'} indexed
-          </span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center rounded-lg border border-slate-800 bg-slate-950/70 p-0.5">
+              {(['mongodb', 'sepolia'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    setSource(option);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+                    source === option
+                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {option === 'mongodb' ? 'MongoDB' : 'Sepolia'}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs font-mono text-slate-400">
+              {total} {total === 1 ? 'record' : 'records'}
+            </span>
+          </div>
         </div>
 
         {/* Search input */}
@@ -192,7 +219,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
-              placeholder="Search by filename or SHA-256 fingerprint..."
+              placeholder={source === 'sepolia'
+                ? 'Search by SHA-256, tx hash or issuer address...'
+                : 'Search by filename or SHA-256 fingerprint...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="custom-input w-full pl-9"
@@ -212,7 +241,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
         {isLoading ? (
           <div className="p-12 text-center text-xs text-slate-400 flex flex-col items-center gap-3">
             <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-            <span>Loading records from MongoDB...</span>
+            <span>
+              Loading records from {source === 'sepolia' ? 'Sepolia' : 'MongoDB'}...
+            </span>
           </div>
         ) : error ? (
           <div className="p-8 text-center text-xs text-rose-300">
@@ -227,7 +258,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onNavigateTab, onOpenL
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               {searchQuery
                 ? 'No registered credentials match your query. Try clearing the search filter.'
-                : 'Credentials registered through the issuer portal will appear here with permanent on-chain receipts.'}
+                : source === 'sepolia'
+                  ? 'No CredentialRegistered events found for this contract on Sepolia.'
+                  : 'Credentials registered through the issuer portal will appear here with permanent on-chain receipts.'}
             </p>
             <button
               onClick={() => onNavigateTab('register')}

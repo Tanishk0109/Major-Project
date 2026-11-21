@@ -4,7 +4,7 @@ import os
 from typing import Any, Dict, Optional
 
 import requests
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, Field
 
 from app.auth.dependencies import require_issuer, get_optional_user
@@ -84,6 +84,31 @@ def blockchain_status():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Blockchain node connection unavailable. Check backend logs.",
+        )
+
+
+@router.get("/history")
+def blockchain_history(
+    page: int = Query(1, ge=1, description="Page number"),
+    limit: int = Query(10, ge=1, le=100, description="Items per page"),
+    query: Optional[str] = Query(None, description="Filter by hash, tx hash or issuer"),
+):
+    """
+    Public: Rebuild credential history from CredentialRegistry events on Sepolia.
+
+    This is independent of MongoDB. On-chain records contain only hashes,
+    issuers, transaction receipts and timestamps - no filenames or IPFS CIDs.
+    """
+    try:
+        return service.get_onchain_history(page=page, limit=limit, query=query)
+    except Exception:
+        logger.exception("Sepolia history scan failed")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Could not scan Sepolia events. Check the RPC connection or set "
+                "SEPOLIA_LOGS_RPC_URL in backend/.env to a provider that allows eth_getLogs."
+            ),
         )
 
 

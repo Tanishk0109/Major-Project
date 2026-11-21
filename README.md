@@ -355,6 +355,8 @@ http://localhost:5173
 | `SEPOLIA_RPC_URL` | **Yes** | `https://eth-sepolia.g.alchemy.com/v2/...` | Ethereum Sepolia JSON-RPC endpoint |
 | `SEPOLIA_PRIVATE_KEY`| **Yes** | `64_char_hex_without_0x` | Private key of the backend transaction signing account |
 | `CREDENTIAL_REGISTRY_ADDRESS` | **Yes** | `0xcf21df85c31abaaedb06678803fdf80361010cef` | Deployed `CredentialRegistry` contract address |
+| `SEPOLIA_LOGS_RPC_URL` | No | `https://ethereum-sepolia-rpc.publicnode.com` | RPC used only for `eth_getLogs` when rebuilding on-chain history |
+| `SEPOLIA_DEPLOY_BLOCK` | No | auto-detected | Contract deployment block; set it to skip the startup binary search |
 | `MONGODB_URI` | **Yes** | `mongodb://localhost:27017` | MongoDB connection connection URI |
 | `MONGODB_DATABASE` | No | `blockintel` | MongoDB database name |
 | `JWT_SECRET_KEY` | **Yes** | `random_32_byte_hex` | Symmetric secret key for signing JWT tokens |
@@ -440,6 +442,20 @@ The Ethereum Sepolia smart contract code and deployment scripts are located in `
 3. `isCredentialValid(bytes32 credentialHash)`: Public read-only function returning whether a credential is valid (registered and not revoked).
 4. `getCredentialStatus(bytes32 credentialHash)`: Returns `(bool registered, bool revoked, address issuer)`.
 5. `addIssuer(address issuer)` & `removeIssuer(address issuer)`: Owner-managed access control for institutional issuers.
+
+### Rebuilding History from Sepolia
+
+MongoDB is only a local cache. To retrieve credential history directly from the blockchain, use:
+
+```bash
+curl "http://127.0.0.1:8000/api/blockchain/history?page=1&limit=10" | python -m json.tool
+```
+
+The endpoint scans `CredentialRegistered`, `CredentialRevoked`, `IssuerAuthorized` and `IssuerRemoved` events from the deployment block to the latest block, then refreshes each credential's live status with the contract getters. In the UI, open **History** and switch the source toggle from **MongoDB** to **Sepolia**.
+
+On-chain records intentionally contain only hashes, issuer addresses, transaction hashes and timestamps — filenames and Pinata CIDs are not stored on-chain.
+
+Some managed RPC plans reject `eth_getLogs`. The backend automatically falls back to a public Sepolia RPC; set `SEPOLIA_LOGS_RPC_URL` in `backend/.env` to use your own provider. Set `SEPOLIA_DEPLOY_BLOCK` to skip deployment-block detection.
 
 ### Running Hardhat Tests or Recompiling
 ```bash

@@ -162,6 +162,11 @@ export interface CredentialHistoryItem {
   revoked_by_user_id?: string | null;
   is_revoked: boolean;
   metadata?: Record<string, any>;
+  source?: 'mongodb' | 'sepolia';
+  registered?: boolean;
+  valid?: boolean;
+  issuer?: string | null;
+  registration_block?: number;
 }
 
 export interface CredentialHistoryResponse {
@@ -170,6 +175,21 @@ export interface CredentialHistoryResponse {
   page: number;
   limit: number;
   pages: number;
+}
+
+export interface SepoliaHistoryResponse extends CredentialHistoryResponse {
+  network: string;
+  chain_id: number;
+  contract_address: string;
+  from_block: number;
+  to_block: number;
+  issuer_activity: Array<{
+    event: string;
+    address: string;
+    transaction_hash: string;
+    block_number: number;
+    timestamp: string;
+  }>;
 }
 
 export interface DashboardStatistics {
