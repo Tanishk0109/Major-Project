@@ -1,0 +1,35 @@
+Senior Python Developer
+
+We are seeking an experienced Python Developer to join our engineering team.
+
+REQUIRED QUALIFICATIONS:
+- 5+ years of professional Python development experience
+- Strong experience with Django or Flask web frameworks
+- Proficiency in PostgreSQL or MongoDB databases
+- Experience building and consuming REST APIs
+- Knowledge of AWS or Azure cloud platforms
+- Bachelor's degree in Computer Science or related field
+- Proficient with Git version control
+- Experience with Agile/Scrum methodologies
+
+PREFERRED SKILLS:
+- Docker and Kubernetes containerization
+- CI/CD pipeline experience (Jenkins, GitLab CI)
+- Machine Learning or Data Science background
+- React or Vue.js frontend experience
+- Team leadership or mentoring experience
+- Open source contributions
+
+RESPONSIBILITIES:
+- Design and develop scalable backend services
+- Write clean, maintainable, well-tested code
+- Collaborate with cross-functional teams
+- Participate in code reviews and technical discussions
+- Mentor junior developers
+- Contribute to technical architecture decisions
+
+EDUCATION:
+Bachelor's degree in Computer Science, Engineering, or equivalent experience
+
+EXPERIENCE:
+Minimum 5 years in software development with Python

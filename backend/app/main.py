@@ -36,6 +36,7 @@ from app.routers.blockchain import (
 from app.auth.router import router as auth_router
 from app.routers.credentials import router as credentials_router
 from app.routers.profile import router as profile_router
+from app.routers.recruiter import router as recruiter_router
 from app.database.connection import init_db, close_db, check_db_health
 
 load_dotenv()
@@ -81,6 +82,7 @@ app.include_router(auth_router)
 app.include_router(blockchain_router)
 app.include_router(credentials_router)
 app.include_router(profile_router)
+app.include_router(recruiter_router)
 
 
 # --------------------------------------------------

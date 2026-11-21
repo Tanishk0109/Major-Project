@@ -16,5 +16,7 @@ pytesseract
 PyMuPDF
 requests
 python-docx
+pandas
+openpyxl
 pytest
 pytest-asyncio

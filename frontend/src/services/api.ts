@@ -322,6 +322,15 @@ export const api = {
     }
     return await response.blob();
   },
+
+  async scoreResumesBulk(formData: FormData): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/api/profile/score-resumes-bulk`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: formData,
+    });
+    return await handleResponse<any>(response);
+  },
 };
 
 export { ApiError };

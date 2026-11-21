@@ -1,0 +1,3 @@
+@echo off
+echo Starting MongoDB...
+mongodb\bin\mongod.exe --dbpath mongodb\data --logpath mongodb\log\mongod.log --port 27017
