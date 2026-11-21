@@ -43,18 +43,18 @@ def _build_personal_details(fields: Dict[str, Any]) -> PersonalDetails:
 
 async def build_resume_profile(
     user_id: str,
-    pdf_bytes: bytes,
+    file_bytes: bytes,
     filename: str,
     client_ip: str = "unknown",
     max_links: int = MAX_PROFILE_LINKS,
 ) -> Dict[str, Any]:
     """Inspect a résumé, verify its linked certificates, and persist a profile."""
 
-    from app.main import inspect_pdf
+    from app.main import inspect_file
 
     warnings: List[str] = []
 
-    validation = await run_in_threadpool(inspect_pdf, pdf_bytes)
+    validation = await run_in_threadpool(inspect_file, file_bytes, filename)
     extracted_text = validation["text_extraction"]["extracted_text"]
     fields = validation["credential_fields"]
     links = validation.get("detected_links", [])[:max_links]
@@ -117,7 +117,7 @@ async def build_resume_profile(
 
     profile = ResumeProfile(
         user_id=user_id,
-        source_resume_hash=hashlib.sha256(pdf_bytes).hexdigest(),
+        source_resume_hash=hashlib.sha256(file_bytes).hexdigest(),
         personal_details=_build_personal_details(fields),
         explicit_skills=explicit_skills,
         ai_skill_analysis=analysis,

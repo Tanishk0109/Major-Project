@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.auth.dependencies import require_issuer, get_optional_user
 from app.blockchain_service import BlockchainService
 from app.database.repositories import AuditLogRepository, CredentialRepository
+from app.file_inspector import detect_file_type, get_mime_type, is_denied_extension
 
 router = APIRouter(prefix="/api/blockchain", tags=["Blockchain Operations"])
 
@@ -40,7 +41,7 @@ def pin_file_to_pinata(file_bytes: bytes, filename: str) -> Dict[str, Any]:
         headers["pinata_api_key"] = api_key
         headers["pinata_secret_api_key"] = secret_api_key
 
-    files = {"file": (filename, file_bytes, "application/pdf")}
+    files = {"file": (filename, file_bytes, get_mime_type(detect_file_type(file_bytes, filename)))}
     response = requests.post(PINATA_API_URL, files=files, headers=headers, timeout=120)
 
     if response.status_code >= 400:
@@ -226,16 +227,17 @@ async def register_credential_upload(
     current_user: Dict[str, Any] = Depends(require_issuer),
 ):
     """
-    Issuer Only: Upload PDF, calculate authoritative SHA-256 fingerprint,
+    Issuer Only: Upload a credential file, calculate authoritative SHA-256 fingerprint,
     and register on Ethereum Sepolia with MongoDB persistence.
+    Supports PDF, DOCX, images, and other document formats.
     """
     try:
         filename = file.filename or ""
 
-        if not filename.lower().endswith(".pdf"):
+        if is_denied_extension(filename):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Only PDF credential files are accepted.",
+                detail="Executable files are not allowed. Upload a document, image, or text file.",
             )
 
         chunks = []
@@ -259,26 +261,20 @@ async def register_credential_upload(
                 detail="The uploaded file is empty.",
             )
 
-        pdf_bytes = b"".join(chunks)
-
-        if b"%PDF-" not in pdf_bytes[:1024]:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="The uploaded file does not have a valid PDF signature.",
-            )
+        file_bytes = b"".join(chunks)
 
         safe_filename = filename.replace("\\", "/").split("/")[-1]
 
         try:
-            pinata_result = pin_file_to_pinata(pdf_bytes, safe_filename)
+            pinata_result = pin_file_to_pinata(file_bytes, safe_filename)
         except RuntimeError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=str(exc),
             ) from exc
 
-        # Compute SHA-256 from raw PDF bytes
-        sha256_hash = hashlib.sha256(pdf_bytes).hexdigest()
+        # Compute SHA-256 from raw file bytes
+        sha256_hash = hashlib.sha256(file_bytes).hexdigest()
 
         # Register on Sepolia smart contract
         tx_hash = service.register_credential(sha256_hash)
@@ -300,6 +296,7 @@ async def register_credential_upload(
                     "file_size_bytes": total_size,
                     "storage": "pinata",
                     "ipfs": pinata_result,
+                    "file_type": detect_file_type(file_bytes, safe_filename),
                 },
             )
         except Exception as db_exc:
@@ -313,7 +310,7 @@ async def register_credential_upload(
             actor_email=current_user["email"],
             resource_id=sha256_hash,
             success=True,
-            details=f"Registered PDF '{safe_filename}' on Sepolia and pinned to Pinata. Tx: {tx_hash}",
+            details=f"Registered '{safe_filename}' on Sepolia and pinned to Pinata. Tx: {tx_hash}",
         )
 
         return {
