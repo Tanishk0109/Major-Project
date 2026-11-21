@@ -6,7 +6,7 @@ from typing import Any, Dict, List
 
 from fastapi.concurrency import run_in_threadpool
 
-from app.ai_skill_extractor import analyze_skills_with_gemini
+from app.local_skill_extractor import analyze_skills_locally
 from app.database.repositories import AuditLogRepository, ResumeProfileRepository
 from app.link_verifier import verify_link
 from app.profile_models import (
@@ -60,7 +60,7 @@ async def build_resume_profile(
     links = validation.get("detected_links", [])[:max_links]
 
     try:
-        analysis_raw = await run_in_threadpool(analyze_skills_with_gemini, extracted_text)
+        analysis_raw = await run_in_threadpool(analyze_skills_locally, extracted_text)
         analysis = SkillAnalysisSnapshot(
             skills=[ProfileSkill(**skill) for skill in analysis_raw.get("skills", [])],
             projects=analysis_raw.get("projects", []),
