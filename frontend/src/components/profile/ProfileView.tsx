@@ -14,7 +14,9 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
   GraduationCap,
   Hash,
@@ -22,6 +24,7 @@ import {
   Loader2,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   User,
 } from 'lucide-react';
 
@@ -43,6 +46,13 @@ export const ProfileView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const previewUrlsRef = useRef<Record<string, string>>({});
+
+  // Bulk resume scoring state
+  const [excelFile, setExcelFile] = useState<File | null>(null);
+  const [jobDescription, setJobDescription] = useState('');
+  const [isScoring, setIsScoring] = useState(false);
+  const [scoringError, setScoringError] = useState<string | null>(null);
+  const [scoringResults, setScoringResults] = useState<any>(null);
 
   const loadProfile = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -137,6 +147,42 @@ export const ProfileView: React.FC = () => {
     addToast('success', `${label} copied to clipboard`);
   };
 
+  const handleBulkScoring = async () => {
+    if (!excelFile || !jobDescription.trim()) {
+      setScoringError('Please provide both Excel file and job description');
+      return;
+    }
+
+    setIsScoring(true);
+    setScoringError(null);
+    setScoringResults(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('excel_file', excelFile);
+      formData.append('job_description', jobDescription);
+
+      const response = await api.scoreResumesBulk(formData);
+
+      setScoringResults(response.results);
+      addToast('success', `Scored ${response.results.successful_downloads} resumes successfully`);
+
+      addActivity({
+        type: 'profile',
+        title: 'Bulk Resume Scoring',
+        filename: excelFile.name,
+        status: 'success',
+        details: `${response.results.successful_downloads} resumes scored`,
+      });
+    } catch (err: any) {
+      const message = err instanceof ApiError ? err.message : 'Failed to score resumes';
+      setScoringError(message);
+      addToast('error', 'Bulk scoring failed', message);
+    } finally {
+      setIsScoring(false);
+    }
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="custom-card p-8 text-center space-y-3">
@@ -165,6 +211,218 @@ export const ProfileView: React.FC = () => {
           Ethereum Sepolia, and stores the extracted skills, person details, and verification
           results in the user profile. No certificate bytes are written to disk.
         </p>
+      </div>
+
+      {/* Bulk Resume Scoring Section */}
+      <div className="custom-card p-6 space-y-4">
+        <div className="pb-3 border-b border-slate-800">
+          <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-purple-400" />
+            Bulk Resume Screening (Recruiter)
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Upload an Excel file with resume links and a job description to score multiple candidates at once.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Excel File Upload */}
+          <div className="space-y-3">
+            <label className="text-xs font-semibold text-slate-300 flex items-center gap-2">
+              <FileSpreadsheet className="w-4 h-4 text-green-400" />
+              Excel File (.xlsx, .xls, .csv)
+            </label>
+            <DropZone
+              onFileSelect={(selected) => {
+                setExcelFile(selected);
+                setScoringError(null);
+              }}
+              selectedFile={excelFile}
+              onClear={() => setExcelFile(null)}
+              disabled={isScoring}
+              label="Select Excel with resume links"
+            />
+            <div className="p-2 rounded bg-slate-950/60 border border-slate-800 text-[10px] text-slate-400">
+              <p className="font-semibold text-slate-300 mb-1">Required columns:</p>
+              <ul className="space-y-0.5 list-disc list-inside">
+                <li><code className="text-blue-400">name</code> or <code className="text-blue-400">candidate_name</code></li>
+                <li><code className="text-green-400">resume_url</code> or <code className="text-green-400">url</code></li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Job Description */}
+          <div className="space-y-3">
+            <label className="text-xs font-semibold text-slate-300 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-blue-400" />
+              Job Description
+            </label>
+            <textarea
+              value={jobDescription}
+              onChange={(e) => {
+                setJobDescription(e.target.value);
+                setScoringError(null);
+              }}
+              placeholder="Paste the job description here...&#10;&#10;Example:&#10;Senior Python Developer&#10;&#10;Requirements:&#10;- 5+ years Python experience&#10;- Django or Flask&#10;- PostgreSQL/MongoDB&#10;- AWS/Azure&#10;- Bachelor's degree"
+              disabled={isScoring}
+              className="custom-input w-full h-48 text-xs font-mono resize-none"
+            />
+          </div>
+        </div>
+
+        {scoringError && (
+          <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-500/30 text-rose-200 text-xs flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+            <span>{scoringError}</span>
+          </div>
+        )}
+
+        <button
+          onClick={handleBulkScoring}
+          disabled={!excelFile || !jobDescription.trim() || isScoring}
+          className="px-5 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-2"
+        >
+          {isScoring ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Scoring resumes...
+            </>
+          ) : (
+            <>
+              <TrendingUp className="w-4 h-4" />
+              Score Resumes Against JD
+            </>
+          )}
+        </button>
+
+        {/* Results Display */}
+        {scoringResults && (
+          <div className="mt-6 space-y-4 animate-in fade-in-50 duration-300">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <h3 className="text-sm font-semibold text-slate-100">
+                Scoring Results ({scoringResults.scores?.length || 0} candidates)
+              </h3>
+              <div className="flex gap-3 text-xs">
+                <span className="text-emerald-400">
+                  ✓ {scoringResults.successful_downloads} successful
+                </span>
+                {scoringResults.failed_downloads > 0 && (
+                  <span className="text-rose-400">
+                    ✗ {scoringResults.failed_downloads} failed
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Score Cards */}
+            <div className="grid grid-cols-1 gap-3">
+              {scoringResults.scores?.map((result: any, index: number) => (
+                <div
+                  key={index}
+                  className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h4 className="text-sm font-semibold text-slate-100">
+                          {result.identifier}
+                        </h4>
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                            result.recommendation === 'Hire'
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              : result.recommendation === 'Interview'
+                              ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                              : result.recommendation === 'Maybe'
+                              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              : 'bg-slate-500/20 text-slate-400 border border-slate-500/30'
+                          }`}
+                        >
+                          {result.recommendation}
+                        </span>
+                      </div>
+
+                      {/* Score Breakdown */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                        <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                          <p className="text-[10px] text-slate-500 uppercase">Overall</p>
+                          <p className="text-lg font-bold text-slate-100">{result.overall_score}</p>
+                        </div>
+                        <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                          <p className="text-[10px] text-slate-500 uppercase">Skills</p>
+                          <p className="text-lg font-bold text-blue-400">{result.skills_score}</p>
+                        </div>
+                        <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                          <p className="text-[10px] text-slate-500 uppercase">Experience</p>
+                          <p className="text-lg font-bold text-purple-400">{result.experience_score}</p>
+                        </div>
+                        <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                          <p className="text-[10px] text-slate-500 uppercase">Education</p>
+                          <p className="text-lg font-bold text-green-400">{result.education_score}</p>
+                        </div>
+                      </div>
+
+                      {/* Strengths */}
+                      {result.strengths?.length > 0 && (
+                        <div className="mb-2">
+                          <p className="text-[10px] uppercase tracking-wider text-emerald-400 mb-1">Strengths</p>
+                          <ul className="space-y-0.5">
+                            {result.strengths.map((strength: string, i: number) => (
+                              <li key={i} className="text-xs text-slate-300 flex items-start gap-1.5">
+                                <span className="text-emerald-400 mt-0.5">•</span>
+                                {strength}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Gaps */}
+                      {result.gaps?.length > 0 && (
+                        <div className="mb-2">
+                          <p className="text-[10px] uppercase tracking-wider text-rose-400 mb-1">Gaps</p>
+                          <ul className="space-y-0.5">
+                            {result.gaps.map((gap: string, i: number) => (
+                              <li key={i} className="text-xs text-slate-400 flex items-start gap-1.5">
+                                <span className="text-rose-400 mt-0.5">•</span>
+                                {gap}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Summary */}
+                      {result.summary && (
+                        <p className="text-xs text-slate-400 italic mt-2 pt-2 border-t border-slate-800">
+                          {result.summary}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Errors */}
+            {scoringResults.errors?.length > 0 && (
+              <div className="mt-4">
+                <h4 className="text-xs font-semibold text-rose-400 mb-2">Failed Downloads</h4>
+                <div className="space-y-2">
+                  {scoringResults.errors.map((error: any, index: number) => (
+                    <div
+                      key={index}
+                      className="p-3 rounded-lg bg-rose-950/20 border border-rose-500/20 text-xs"
+                    >
+                      <p className="font-semibold text-rose-300">{error.identifier}</p>
+                      <p className="text-rose-400/80 text-[11px] mt-0.5">{error.error}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="custom-card p-6 space-y-4">
