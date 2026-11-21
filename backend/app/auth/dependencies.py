@@ -87,6 +87,32 @@ async def require_issuer(
     return current_user
 
 
+async def require_account_manager(
+    current_user: Dict[str, Any] = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Allow administrators and issuers to manage non-administrator accounts."""
+    role = current_user.get("role")
+    if role not in ["issuer", "admin"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Issuer or Administrator permissions required for account management.",
+        )
+    return current_user
+
+
+async def require_recruiter(
+    current_user: Dict[str, Any] = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Enforce that the authenticated user has 'recruiter' or 'admin' role."""
+    role = current_user.get("role")
+    if role not in ["recruiter", "admin"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Recruiter or Administrator permissions required for resume profiles.",
+        )
+    return current_user
+
+
 async def get_optional_user(
     token: Optional[str] = Depends(oauth2_scheme),
 ) -> Optional[Dict[str, Any]]:

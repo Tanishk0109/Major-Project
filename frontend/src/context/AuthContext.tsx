@@ -10,6 +10,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isIssuer: boolean;
+  isRecruiter: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -74,6 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAuthenticated = !!user;
   const isAdmin = user?.role === 'admin';
   const isIssuer = user?.role === 'issuer' || user?.role === 'admin';
+  const isRecruiter = user?.role === 'recruiter';
 
   return (
     <AuthContext.Provider
@@ -84,6 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated,
         isAdmin,
         isIssuer,
+        isRecruiter,
         login,
         logout,
         refreshProfile,

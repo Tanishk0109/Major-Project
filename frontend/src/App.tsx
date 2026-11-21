@@ -28,7 +28,7 @@ const MainApp: React.FC = () => {
   const [skillsInitialText, setSkillsInitialText] = useState<string>('');
 
   const { addToast } = useToast();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isIssuer, isRecruiter } = useAuth();
 
   const fetchStatus = useCallback(async () => {
     setStatusLoading(true);
@@ -68,10 +68,13 @@ const MainApp: React.FC = () => {
 
   // If activeTab is admin but user is not admin, redirect to overview
   useEffect(() => {
-    if (activeTab === 'admin' && !isAdmin) {
+    if (activeTab === 'admin' && !(isAdmin || isIssuer)) {
       setActiveTab('overview');
     }
-  }, [activeTab, isAdmin]);
+    if (activeTab === 'profile' && !isRecruiter) {
+      setActiveTab('overview');
+    }
+  }, [activeTab, isAdmin, isIssuer, isRecruiter]);
 
   const handleNavigateToSkills = (extractedText: string) => {
     setSkillsInitialText(extractedText);
@@ -152,7 +155,7 @@ const MainApp: React.FC = () => {
 
           {activeTab === 'profile' && <ProfileView />}
 
-          {activeTab === 'admin' && isAdmin && <UserManagementView />}
+          {activeTab === 'admin' && (isAdmin || isIssuer) && <UserManagementView />}
         </main>
       </div>
 

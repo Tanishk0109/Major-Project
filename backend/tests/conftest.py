@@ -35,7 +35,7 @@ async def setup_test_database():
     await db.audit_logs.delete_many({})
     await db.resume_profiles.delete_many({})
 
-    # Seed test users: admin, issuer, viewer, and deactivated_user
+    # Seed test users: admin, issuer, viewer, recruiter, and deactivated_user
     pwd_hash = hash_password("Password123!")
 
     await UserRepository.create_user(
@@ -59,6 +59,14 @@ async def setup_test_database():
         email="viewer@test.org",
         password_hash=pwd_hash,
         role="viewer",
+        is_active=True,
+    )
+
+    await UserRepository.create_user(
+        name="Test Recruiter",
+        email="recruiter@test.org",
+        password_hash=pwd_hash,
+        role="recruiter",
         is_active=True,
     )
 
@@ -103,4 +111,10 @@ async def issuer_token(client: AsyncClient):
 @pytest.fixture
 async def viewer_token(client: AsyncClient):
     resp = await client.post("/api/auth/login", json={"email": "viewer@test.org", "password": "Password123!"})
+    return resp.json()["access_token"]
+
+
+@pytest.fixture
+async def recruiter_token(client: AsyncClient):
+    resp = await client.post("/api/auth/login", json={"email": "recruiter@test.org", "password": "Password123!"})
     return resp.json()["access_token"]

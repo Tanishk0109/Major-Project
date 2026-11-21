@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal, Optional
 from pydantic import BaseModel, EmailStr, Field
 
-UserRole = Literal["admin", "issuer", "viewer"]
+UserRole = Literal["admin", "issuer", "viewer", "recruiter"]
 
 
 class UserBase(BaseModel):
@@ -12,7 +12,7 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str = Field(..., min_length=8, max_length=128)
-    role: Literal["issuer", "viewer"] = "issuer"
+    role: Literal["issuer", "viewer", "recruiter"] = "issuer"
 
 
 class UserResponse(UserBase):
@@ -41,4 +41,4 @@ class UpdateUserStatusRequest(BaseModel):
 
 
 class UpdateUserRoleRequest(BaseModel):
-    role: Literal["issuer", "viewer", "admin"]
+    role: Literal["issuer", "viewer", "recruiter", "admin"]

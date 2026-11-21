@@ -23,7 +23,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenLogin,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, isAuthenticated, logout, isAdmin } = useAuth();
+  const { user, isAuthenticated, logout, isAdmin, isIssuer, isRecruiter } = useAuth();
 
   const tabTitles: Record<ActiveTab, { title: string; subtitle: string }> = {
     overview: {
@@ -51,8 +51,8 @@ export const Header: React.FC<HeaderProps> = ({
       subtitle: 'Extract linked certificates, verify them on Sepolia, and save skills to the profile',
     },
     admin: {
-      title: 'Issuer & User Management',
-      subtitle: 'Provision academic issuer accounts and manage system role permissions',
+      title: 'Account Configuration',
+      subtitle: 'Provision issuer, recruiter, and viewer accounts with protected administrator access',
     },
   };
 
@@ -62,11 +62,14 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'register', label: 'Register Credential' },
     { id: 'skills', label: 'Skill Analysis' },
     { id: 'history', label: 'Credential History' },
-    { id: 'profile', label: 'Résumé Profile' },
   ];
 
-  if (isAdmin) {
-    navItems.push({ id: 'admin', label: 'Issuer Management' });
+  if (isRecruiter) {
+    navItems.push({ id: 'profile', label: 'Résumé Profile' });
+  }
+
+  if (isAdmin || isIssuer) {
+    navItems.push({ id: 'admin', label: 'Account Configuration' });
   }
 
   const getRoleBadge = (role: string) => {
@@ -75,6 +78,8 @@ export const Header: React.FC<HeaderProps> = ({
         return 'bg-purple-500/20 text-purple-300 border-purple-500/40';
       case 'issuer':
         return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      case 'recruiter':
+        return 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
       default:
         return 'bg-slate-500/20 text-slate-300 border-slate-500/40';
     }

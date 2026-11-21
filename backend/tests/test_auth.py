@@ -102,18 +102,19 @@ async def test_admin_create_issuer(client: AsyncClient, admin_token: str):
 
 
 @pytest.mark.asyncio
-async def test_issuer_cannot_create_issuer(client: AsyncClient, issuer_token: str):
+async def test_issuer_can_create_recruiter(client: AsyncClient, issuer_token: str):
     resp = await client.post(
         "/api/auth/users",
         headers={"Authorization": f"Bearer {issuer_token}"},
         json={
-            "name": "Illegal Issuer",
-            "email": "illegal@univ.edu",
+            "name": "Test Recruiter",
+            "email": "new_recruiter@univ.edu",
             "password": "SecurePassword123!",
-            "role": "issuer",
+            "role": "recruiter",
         },
     )
-    assert resp.status_code == 403
+    assert resp.status_code == 201
+    assert resp.json()["role"] == "recruiter"
 
 
 @pytest.mark.asyncio

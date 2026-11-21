@@ -27,7 +27,7 @@ from app.file_inspector import (
     inspect_non_pdf_file,
     is_denied_extension,
 )
-from app.ai_skill_extractor import analyze_skills_with_gemini
+from app.local_skill_extractor import analyze_skills_locally
 from app.routers.blockchain import (
     pin_file_to_pinata,
     router as blockchain_router,
@@ -131,11 +131,11 @@ async def health_check():
 
 @app.post("/api/credentials/analyze-skills")
 async def analyze_credential_skills(request: SkillAnalysisRequest):
-    """Analyze extracted document text with Gemini."""
+    """Analyze extracted document text with local NLP, without external AI."""
 
     try:
         result = await run_in_threadpool(
-            analyze_skills_with_gemini,
+            analyze_skills_locally,
             request.text,
         )
 
