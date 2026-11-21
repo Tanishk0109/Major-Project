@@ -11,7 +11,7 @@ from app.auth.models import (
     UpdateUserStatusRequest,
 )
 from app.auth.security import create_access_token, hash_password, verify_password
-from app.auth.dependencies import get_current_user, require_admin
+from app.auth.dependencies import get_current_user, require_admin, require_account_manager
 from app.database.repositories import UserRepository, AuditLogRepository
 
 logger = logging.getLogger("blockintel.auth")
@@ -140,9 +140,12 @@ async def logout(
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def create_user_account(
     body: UserCreate,
-    current_admin: Dict[str, Any] = Depends(require_admin),
+    current_manager: Dict[str, Any] = Depends(require_account_manager),
 ):
-    """Administrator-only: Provision a new issuer or viewer account."""
+    """Provision a viewer, recruiter, or issuer account."""
+    if body.role == "admin" and current_manager.get("role") != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Issuers cannot create administrator accounts.")
+
     hashed_pwd = hash_password(body.password)
 
     try:
@@ -161,8 +164,8 @@ async def create_user_account(
 
     await AuditLogRepository.log_event(
         action="user_created",
-        actor_user_id=current_admin["id"],
-        actor_email=current_admin["email"],
+        actor_user_id=current_manager["id"],
+        actor_email=current_manager["email"],
         resource_id=new_user["id"],
         success=True,
         details=f"Created {body.role} account for {body.email}",
@@ -177,9 +180,9 @@ async def create_user_account(
 async def list_users(
     skip: int = 0,
     limit: int = 100,
-    _: Dict[str, Any] = Depends(require_admin),
+    _: Dict[str, Any] = Depends(require_account_manager),
 ):
-    """Administrator-only: List registered application users."""
+    """List application users for administrators and issuers."""
     return await UserRepository.list_users(skip=skip, limit=limit)
 
 
@@ -187,14 +190,20 @@ async def list_users(
 async def update_user_status(
     user_id: str,
     body: UpdateUserStatusRequest,
-    current_admin: Dict[str, Any] = Depends(require_admin),
+    current_manager: Dict[str, Any] = Depends(require_account_manager),
 ):
-    """Administrator-only: Activate or deactivate a user account."""
-    if user_id == current_admin["id"] and not body.is_active:
+    """Activate or deactivate a non-administrator user account."""
+    if user_id == current_manager["id"] and not body.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Administrators cannot deactivate their own active account.",
         )
+
+    target_user = await UserRepository.get_by_id(user_id)
+    if not target_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    if current_manager.get("role") != "admin" and target_user.get("role") == "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Issuers cannot manage administrator accounts.")
 
     updated_user = await UserRepository.update_status(user_id, body.is_active)
     if not updated_user:
@@ -205,8 +214,8 @@ async def update_user_status(
 
     await AuditLogRepository.log_event(
         action="user_status_updated",
-        actor_user_id=current_admin["id"],
-        actor_email=current_admin["email"],
+        actor_user_id=current_manager["id"],
+        actor_email=current_manager["email"],
         resource_id=user_id,
         success=True,
         details=f"Updated is_active to {body.is_active} for user {user_id}",
@@ -219,9 +228,16 @@ async def update_user_status(
 async def update_user_role(
     user_id: str,
     body: UpdateUserRoleRequest,
-    current_admin: Dict[str, Any] = Depends(require_admin),
+    current_manager: Dict[str, Any] = Depends(require_account_manager),
 ):
-    """Administrator-only: Change a user's role."""
+    """Change a non-administrator user role; only admins can assign admin."""
+    target_user = await UserRepository.get_by_id(user_id)
+    if not target_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    if current_manager.get("role") != "admin":
+        if target_user.get("role") == "admin" or body.role == "admin":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Issuers cannot assign or manage administrator roles.")
+
     updated_user = await UserRepository.update_role(user_id, body.role)
     if not updated_user:
         raise HTTPException(
@@ -231,8 +247,8 @@ async def update_user_role(
 
     await AuditLogRepository.log_event(
         action="user_role_updated",
-        actor_user_id=current_admin["id"],
-        actor_email=current_admin["email"],
+        actor_user_id=current_manager["id"],
+        actor_email=current_manager["email"],
         resource_id=user_id,
         success=True,
         details=f"Updated role to {body.role} for user {user_id}",

@@ -26,15 +26,16 @@ export const UserManagementView: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'issuer' | 'viewer'>('issuer');
+  const [role, setRole] = useState<'issuer' | 'viewer' | 'recruiter'>('issuer');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const { isAdmin, user: currentAdmin } = useAuth();
+  const { isAdmin, isIssuer, user: currentAdmin } = useAuth();
+  const canManageAccounts = isAdmin || isIssuer;
   const { addToast } = useToast();
 
   const fetchUsers = useCallback(async () => {
-    if (!isAdmin) return;
+    if (!canManageAccounts) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -46,7 +47,7 @@ export const UserManagementView: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [isAdmin]);
+  }, [canManageAccounts]);
 
   useEffect(() => {
     fetchUsers();
@@ -102,13 +103,13 @@ export const UserManagementView: React.FC = () => {
     }
   };
 
-  if (!isAdmin) {
+  if (!canManageAccounts) {
     return (
       <div className="custom-card p-8 text-center space-y-3">
         <Shield className="w-10 h-10 text-rose-400 mx-auto" />
-        <h3 className="text-base font-bold text-slate-100">Administrator Access Required</h3>
+        <h3 className="text-base font-bold text-slate-100">Account Management Access Required</h3>
         <p className="text-xs text-slate-400 max-w-sm mx-auto">
-          User provisioning and role administration are restricted to system administrators.
+          Account provisioning is available to administrators and issuers. Administrator privileges are protected.
         </p>
       </div>
     );
@@ -121,10 +122,10 @@ export const UserManagementView: React.FC = () => {
         <div className="pb-3 border-b border-slate-800">
           <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
             <UserPlus className="w-5 h-5 text-blue-400" />
-            Provision New Issuer / Viewer Account
+            Account Configuration
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Create authorized accounts for academic department chairs, registrars, or verification viewers.
+            Create recruiter, viewer, and issuer accounts directly. Issuers cannot manage administrator accounts.
           </p>
         </div>
 
@@ -178,11 +179,12 @@ export const UserManagementView: React.FC = () => {
               </label>
               <select
                 value={role}
-                onChange={(e) => setRole(e.target.value as 'issuer' | 'viewer')}
+                onChange={(e) => setRole(e.target.value as 'issuer' | 'viewer' | 'recruiter')}
                 className="custom-input w-full bg-slate-950"
               >
                 <option value="issuer">Issuer (Can Register & Revoke)</option>
                 <option value="viewer">Viewer (Read-only Verification)</option>
+                <option value="recruiter">Recruiter (Résumé Profile)</option>
               </select>
             </div>
           </div>
@@ -259,6 +261,8 @@ export const UserManagementView: React.FC = () => {
                     roleBadge = 'bg-purple-500/15 text-purple-300 border-purple-500/30';
                   } else if (u.role === 'issuer') {
                     roleBadge = 'bg-blue-500/15 text-blue-300 border-blue-500/30';
+                  } else if (u.role === 'recruiter') {
+                    roleBadge = 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
                   }
 
                   return (

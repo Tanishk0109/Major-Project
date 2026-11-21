@@ -140,7 +140,7 @@ export const api = {
     name: string;
     email: string;
     password: string;
-    role: 'issuer' | 'viewer';
+    role: 'issuer' | 'viewer' | 'recruiter';
   }): Promise<UserProfile> {
     const response = await fetch(`${API_BASE_URL}/api/auth/users`, {
       method: 'POST',

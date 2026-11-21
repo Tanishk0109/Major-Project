@@ -147,7 +147,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onSucce
             Password: <span className="text-blue-400">AdminPass123!</span>
           </p>
           <p className="text-[10px] text-slate-500 pt-0.5">
-            Admin can provision new issuer or viewer accounts directly in the dashboard.
+            Admin can provision issuer, viewer, and recruiter accounts directly in the dashboard.
           </p>
         </div>
       </div>

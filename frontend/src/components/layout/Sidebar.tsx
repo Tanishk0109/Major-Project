@@ -33,7 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   backendHealthy,
   onOpenLogin,
 }) => {
-  const { user, isAuthenticated, isAdmin } = useAuth();
+  const { user, isAuthenticated, isAdmin, isIssuer, isRecruiter } = useAuth();
 
   const navItems = [
     {
@@ -66,20 +66,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: History,
       description: 'MongoDB audits & records',
     },
-    {
+  ];
+
+  if (isRecruiter) {
+    navItems.push({
       id: 'profile' as ActiveTab,
       label: 'Résumé Profile',
       icon: UserCheck,
       description: 'Linked certificate verification & skills',
-    },
-  ];
+    });
+  }
 
-  if (isAdmin) {
+  if (isAdmin || isIssuer) {
     navItems.push({
       id: 'admin' as ActiveTab,
-      label: 'Issuer Management',
+      label: 'Account Configuration',
       icon: Users,
-      description: 'Admin user provisioning',
+      description: 'Provision and manage accounts',
     });
   }
 
@@ -153,6 +156,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ? 'bg-purple-500/10 text-purple-300 border-purple-500/30'
                   : user.role === 'issuer'
                   ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                  : user.role === 'recruiter'
+                  ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
                   : 'bg-slate-500/10 text-slate-300 border-slate-500/30'
               }`}
             >

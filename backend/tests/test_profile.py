@@ -58,11 +58,11 @@ def patch_link_environment(monkeypatch):
     monkeypatch.setattr("app.link_verifier._host_is_allowed", lambda host: True)
     monkeypatch.setattr("app.link_verifier._validate_resolved_ips", lambda host: None)
     monkeypatch.setattr(
-        "app.link_verifier.requests.get",
-        lambda url, **kwargs: FakeResponse(cert_bytes),
+        "app.link_verifier.requests.Session.get",
+        lambda session, url, **kwargs: FakeResponse(cert_bytes),
     )
     monkeypatch.setattr(
-        "app.profile_service.analyze_skills_with_gemini",
+        "app.profile_service.analyze_skills_locally",
         lambda text: {
             "skills": [{
                 "name": "Python",
@@ -90,7 +90,7 @@ def patch_link_environment(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_profile_extracts_links_verifies_and_stores(client, issuer_token, patch_link_environment):
+async def test_profile_extracts_links_verifies_and_stores(client, recruiter_token, patch_link_environment):
     cert_bytes = patch_link_environment
     resume_bytes = _make_pdf(
         [
@@ -105,7 +105,7 @@ async def test_profile_extracts_links_verifies_and_stores(client, issuer_token, 
     response = await client.post(
         "/api/profile/resume",
         files={"file": ("resume.pdf", resume_bytes, "application/pdf")},
-        headers={"Authorization": f"Bearer {issuer_token}"},
+        headers={"Authorization": f"Bearer {recruiter_token}"},
     )
 
     assert response.status_code == 200, response.text
@@ -125,7 +125,7 @@ async def test_profile_extracts_links_verifies_and_stores(client, issuer_token, 
 
     preview = await client.get(
         f"/api/profile/preview/{certificate['preview_token']}",
-        headers={"Authorization": f"Bearer {issuer_token}"},
+        headers={"Authorization": f"Bearer {recruiter_token}"},
     )
     assert preview.status_code == 200
     assert preview.headers["content-type"] == "image/png"
@@ -138,6 +138,37 @@ async def test_profile_requires_auth(client):
         files={"file": ("resume.pdf", _make_pdf(["Jane Doe"]), "application/pdf")},
     )
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_issuer_cannot_access_profile(client, issuer_token, patch_link_environment):
+    response = await client.post(
+        "/api/profile/resume",
+        files={"file": ("resume.pdf", _make_pdf(["Jane Doe"]), "application/pdf")},
+        headers={"Authorization": f"Bearer {issuer_token}"},
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_recruiter_cannot_build_profile_for_another_user(
+    client,
+    recruiter_token,
+    admin_token,
+    patch_link_environment,
+):
+    users = await client.get(
+        "/api/auth/users",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    target = next(u for u in users.json() if u["email"] == "admin@test.org")
+
+    response = await client.post(
+        f"/api/profile/resume?target_user_id={target['id']}",
+        files={"file": ("resume.pdf", _make_pdf(["Jane Doe"]), "application/pdf")},
+        headers={"Authorization": f"Bearer {recruiter_token}"},
+    )
+    assert response.status_code == 403
 
 
 @pytest.mark.asyncio
