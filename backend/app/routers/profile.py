@@ -66,11 +66,6 @@ async def upload_resume_for_profile(
     _check_rate_limit(current_user["id"])
 
     filename = file.filename or ""
-    if not filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only PDF résumés are accepted.",
-        )
 
     chunks = []
     total_size = 0
@@ -93,17 +88,12 @@ async def upload_resume_for_profile(
                 detail="The uploaded file is empty.",
             )
 
-        pdf_bytes = b"".join(chunks)
-        if b"%PDF-" not in pdf_bytes[:1024]:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="The uploaded file does not have a valid PDF signature.",
-            )
+        file_bytes = b"".join(chunks)
 
         client_ip = request.client.host if request.client else "unknown"
         profile = await build_resume_profile(
             user_id=target_id,
-            pdf_bytes=pdf_bytes,
+            file_bytes=file_bytes,
             filename=filename.replace("\\", "/").split("/")[-1],
             client_ip=client_ip,
         )

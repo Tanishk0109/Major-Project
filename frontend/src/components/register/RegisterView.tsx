@@ -209,7 +209,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             Register Academic Credential on Ethereum Sepolia
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Computes the authoritative SHA-256 hash of the uploaded PDF and submits an on-chain registration
+            Computes the authoritative SHA-256 hash of the uploaded document and submits an on-chain registration
             transaction to the smart contract.
           </p>
         </div>
@@ -220,7 +220,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             selectedFile={selectedFile}
             onClear={handleClearFile}
             disabled={isRegistering || !canRegister}
-            label="Select PDF Credential to Register (Max 10 MB)"
+            label="Select Credential to Register (PDF, DOCX, Image — Max 10 MB)"
           />
 
           {/* Action Button & Confirmation Trigger */}
